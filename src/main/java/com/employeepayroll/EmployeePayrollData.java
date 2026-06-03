@@ -1,5 +1,6 @@
 package com.employeepayroll;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Objects;
 
 public class EmployeePayrollData {
@@ -8,6 +9,7 @@ public class EmployeePayrollData {
     private double salary;
     private LocalDate startDate;
     private char gender;
+    private List<String> departments;
 
     
     
@@ -22,6 +24,11 @@ public class EmployeePayrollData {
         this(id, name, salary);
         this.startDate = startDate;
         this.gender = gender;
+    }
+    
+    public EmployeePayrollData(int id, String name, double salary, LocalDate startDate, char gender, List<String> departments) {
+        this(id, name, salary, startDate, gender);
+        this.departments = departments;
     }
 
     public int getId() {
@@ -64,17 +71,30 @@ public class EmployeePayrollData {
         this.gender = gender;
     }
 
+    public List<String> getDepartments() {
+        return departments;
+    }
+
+    public void setDepartments(List<String> departments) {
+        this.departments = departments;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         EmployeePayrollData that = (EmployeePayrollData) o;
-        return id == that.id && Double.compare(that.salary, salary) == 0 && name.equals(that.name);
+        if (id != that.id) return false;
+        if (Double.compare(that.salary, salary) != 0) return false;
+        if (gender != that.gender) return false;
+        if (!name.equals(that.name)) return false;
+        if (startDate != null ? !startDate.equals(that.startDate) : that.startDate != null) return false;
+        return departments != null ? departments.equals(that.departments) : that.departments == null;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, name, salary);
+        return Objects.hash(id, name, salary, startDate, gender, departments);
     }
 
     @Override

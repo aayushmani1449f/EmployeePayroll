@@ -46,6 +46,26 @@ public class DBSetup {
                 stmt.executeUpdate(createPayrollDetailsSql);
                 System.out.println("Table 'payroll_details' created or already exists.");
 
+                String createDepartmentSql = "CREATE TABLE IF NOT EXISTS department (" +
+                        "id INT NOT NULL AUTO_INCREMENT, " +
+                        "name VARCHAR(150) NOT NULL, " +
+                        "PRIMARY KEY (id)" +
+                        ")";
+                stmt.executeUpdate(createDepartmentSql);
+                System.out.println("Table 'department' created or already exists.");
+
+                String createEmpDeptSql = "CREATE TABLE IF NOT EXISTS employee_department (" +
+                        "employee_id INT NOT NULL, " +
+                        "department_id INT NOT NULL, " +
+                        "FOREIGN KEY (employee_id) REFERENCES employee_payroll(id) ON DELETE CASCADE, " +
+                        "FOREIGN KEY (department_id) REFERENCES department(id) ON DELETE CASCADE, " +
+                        "PRIMARY KEY (employee_id, department_id)" +
+                        ")";
+                stmt.executeUpdate(createEmpDeptSql);
+                System.out.println("Table 'employee_department' created or already exists.");
+
+                stmt.executeUpdate("DELETE FROM employee_department");
+                stmt.executeUpdate("DELETE FROM department");
                 stmt.executeUpdate("DELETE FROM payroll_details");
                 stmt.executeUpdate("DELETE FROM employee_payroll");
 
@@ -54,6 +74,13 @@ public class DBSetup {
                 stmt.executeUpdate("INSERT INTO employee_payroll (name, salary, start_date, gender) VALUES ('Bill', 3500000.00, '2022-05-15', 'M')");
                 stmt.executeUpdate("INSERT INTO employee_payroll (name, salary, start_date, gender) VALUES ('Charlie', 4000000.00, '2021-11-20', 'M')");
                 stmt.executeUpdate("INSERT INTO employee_payroll (name, salary, start_date, gender) VALUES ('Alice', 3000000.00, '2024-02-10', 'F')");
+
+                stmt.executeUpdate("INSERT INTO department (name) VALUES ('Sales'), ('Marketing'), ('Engineering')");
+                stmt.executeUpdate("INSERT INTO employee_department (employee_id, department_id) VALUES " +
+                        "((SELECT id FROM employee_payroll WHERE name='Terisa'), (SELECT id FROM department WHERE name='Sales'))," +
+                        "((SELECT id FROM employee_payroll WHERE name='Terisa'), (SELECT id FROM department WHERE name='Marketing'))," +
+                        "((SELECT id FROM employee_payroll WHERE name='Bill'), (SELECT id FROM department WHERE name='Engineering'))");
+
 
                 System.out.println("Inserted initial test data into 'employee_payroll'.");
 

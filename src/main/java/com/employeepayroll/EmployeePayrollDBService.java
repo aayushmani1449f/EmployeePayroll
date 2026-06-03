@@ -35,7 +35,9 @@ public class EmployeePayrollDBService {
     }
 
     public List<EmployeePayrollData> readData() {
-        String sql = "SELECT * FROM employee_payroll";
+        String sql = "SELECT e.*, d.name AS dept_name FROM employee_payroll e " +
+                     "LEFT JOIN employee_department ed ON e.id = ed.employee_id " +
+                     "LEFT JOIN department d ON ed.department_id = d.id";
         List<EmployeePayrollData> employeePayrollList = new ArrayList<>();
         try {
             Connection conn = this.getConnection();
@@ -50,16 +52,21 @@ public class EmployeePayrollDBService {
     }
 
     private List<EmployeePayrollData> getEmployeePayrollData(ResultSet resultSet) throws SQLException {
-        List<EmployeePayrollData> employeePayrollList = new ArrayList<>();
+        Map<Integer, EmployeePayrollData> employeeMap = new HashMap<>();
         while (resultSet.next()) {
             int id = resultSet.getInt("id");
             String name = resultSet.getString("name");
             double salary = resultSet.getDouble("salary");
             LocalDate startDate = resultSet.getDate("start_date").toLocalDate();
             char gender = resultSet.getString("gender").charAt(0);
-            employeePayrollList.add(new EmployeePayrollData(id, name, salary, startDate, gender));
+            String deptName = resultSet.getString("dept_name");
+
+            employeeMap.putIfAbsent(id, new EmployeePayrollData(id, name, salary, startDate, gender, new ArrayList<>()));
+            if (deptName != null) {
+                employeeMap.get(id).getDepartments().add(deptName);
+            }
         }
-        return employeePayrollList;
+        return new ArrayList<>(employeeMap.values());
     }
 
     public int updateEmployeeData(String name, double salary) {
@@ -97,7 +104,11 @@ public class EmployeePayrollDBService {
         try {
             Connection conn = this.getConnection();
             if (this.employeePayrollDataStatement == null || this.employeePayrollDataStatement.isClosed() || this.employeePayrollDataStatement.getConnection().isClosed()) {
-                this.employeePayrollDataStatement = conn.prepareStatement("SELECT * FROM employee_payroll WHERE name = ?");
+                this.employeePayrollDataStatement = conn.prepareStatement(
+                        "SELECT e.*, d.name AS dept_name FROM employee_payroll e " +
+                        "LEFT JOIN employee_department ed ON e.id = ed.employee_id " +
+                        "LEFT JOIN department d ON ed.department_id = d.id " +
+                        "WHERE e.name = ?");
             }
             this.employeePayrollDataStatement.setString(1, name);
             try (ResultSet resultSet = this.employeePayrollDataStatement.executeQuery()) {
@@ -110,7 +121,10 @@ public class EmployeePayrollDBService {
     }
 
     public List<EmployeePayrollData> getEmployeePayrollDataByDateRange(LocalDate startDate, LocalDate endDate) {
-        String sql = String.format("SELECT * FROM employee_payroll WHERE start_date BETWEEN '%s' AND '%s'",
+        String sql = String.format("SELECT e.*, d.name AS dept_name FROM employee_payroll e " +
+                "LEFT JOIN employee_department ed ON e.id = ed.employee_id " +
+                "LEFT JOIN department d ON ed.department_id = d.id " +
+                "WHERE e.start_date BETWEEN '%s' AND '%s'",
                 Date.valueOf(startDate), Date.valueOf(endDate));
         List<EmployeePayrollData> employeePayrollList = new ArrayList<>();
         try {
