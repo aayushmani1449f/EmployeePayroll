@@ -141,4 +141,29 @@ public class EmployeePayrollDBService {
         }
         return dataByGender;
     }
+    public EmployeePayrollData addEmployeeToPayroll(String name, double salary, LocalDate startDate, char gender) {
+        int employeeId = -1;
+        EmployeePayrollData employeePayrollData = null;
+        String sql = String.format("INSERT INTO employee_payroll (name, salary, start_date, gender) VALUES ('%s', %.2f, '%s', '%s')", 
+                name, salary, Date.valueOf(startDate), gender);
+        try {
+            Connection conn = this.getConnection();
+            try (Statement statement = conn.createStatement()) {
+                int rowAffected = statement.executeUpdate(sql, Statement.RETURN_GENERATED_KEYS);
+                if (rowAffected == 1) {
+                    try (ResultSet resultSet = statement.getGeneratedKeys()) {
+                        if (resultSet.next()) {
+                            employeeId = resultSet.getInt(1);
+                        }
+                    }
+                }
+            }
+            if (employeeId != -1) {
+                employeePayrollData = new EmployeePayrollData(employeeId, name, salary, startDate, gender);
+            }
+        } catch (SQLException e) {
+            throw new PayrollDBException("Failed to add employee to payroll", e);
+        }
+        return employeePayrollData;
+    }
 }

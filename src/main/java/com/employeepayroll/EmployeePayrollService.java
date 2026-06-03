@@ -98,4 +98,8 @@ public class EmployeePayrollService {
         List<EmployeePayrollData> employeePayrollDataFromMemory = this.readEmployeePayrollData();
         return employeePayrollDataList.get(0).equals(getEmployeePayrollData(name, employeePayrollDataFromMemory));
     }
+
+    public void addEmployeeToPayroll(String name, double salary, LocalDate startDate, char gender) {
+        EmployeePayrollData employeePayrollData = this.employeePayrollDBService.addEmployeeToPayroll(name, salary, startDate, gender);
+    }
 }
