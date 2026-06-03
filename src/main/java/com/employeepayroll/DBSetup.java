@@ -34,8 +34,20 @@ public class DBSetup {
                 stmt.executeUpdate(createTableSql);
                 System.out.println("Table 'employee_payroll' created or already exists.");
 
-                
-                stmt.executeUpdate("TRUNCATE TABLE employee_payroll");
+                String createPayrollDetailsSql = "CREATE TABLE IF NOT EXISTS payroll_details (" +
+                        "employee_id INT NOT NULL, " +
+                        "basic_pay DOUBLE NOT NULL, " +
+                        "deductions DOUBLE NOT NULL, " +
+                        "taxable_pay DOUBLE NOT NULL, " +
+                        "tax DOUBLE NOT NULL, " +
+                        "net_pay DOUBLE NOT NULL, " +
+                        "FOREIGN KEY (employee_id) REFERENCES employee_payroll(id) ON DELETE CASCADE" +
+                        ")";
+                stmt.executeUpdate(createPayrollDetailsSql);
+                System.out.println("Table 'payroll_details' created or already exists.");
+
+                stmt.executeUpdate("DELETE FROM payroll_details");
+                stmt.executeUpdate("DELETE FROM employee_payroll");
 
                 
                 stmt.executeUpdate("INSERT INTO employee_payroll (name, salary, start_date, gender) VALUES ('Terisa', 2000000.00, '2023-01-01', 'F')");

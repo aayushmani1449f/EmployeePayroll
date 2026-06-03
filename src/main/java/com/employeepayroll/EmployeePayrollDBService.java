@@ -144,10 +144,13 @@ public class EmployeePayrollDBService {
     public EmployeePayrollData addEmployeeToPayroll(String name, double salary, LocalDate startDate, char gender) {
         int employeeId = -1;
         EmployeePayrollData employeePayrollData = null;
-        String sql = String.format("INSERT INTO employee_payroll (name, salary, start_date, gender) VALUES ('%s', %.2f, '%s', '%s')", 
-                name, salary, Date.valueOf(startDate), gender);
+        Connection conn = null;
         try {
-            Connection conn = this.getConnection();
+            conn = this.getConnection();
+            conn.setAutoCommit(false);
+            
+            String sql = String.format("INSERT INTO employee_payroll (name, salary, start_date, gender) VALUES ('%s', %.2f, '%s', '%s')", 
+                    name, salary, Date.valueOf(startDate), gender);
             try (Statement statement = conn.createStatement()) {
                 int rowAffected = statement.executeUpdate(sql, Statement.RETURN_GENERATED_KEYS);
                 if (rowAffected == 1) {
@@ -158,11 +161,39 @@ public class EmployeePayrollDBService {
                     }
                 }
             }
+            
             if (employeeId != -1) {
+                double deductions = salary * 0.20;
+                double taxablePay = salary - deductions;
+                double tax = taxablePay * 0.10;
+                double netPay = salary - tax;
+                
+                String payrollDetailsSql = String.format("INSERT INTO payroll_details (employee_id, basic_pay, deductions, taxable_pay, tax, net_pay) " +
+                        "VALUES (%d, %.2f, %.2f, %.2f, %.2f, %.2f)", employeeId, salary, deductions, taxablePay, tax, netPay);
+                try (Statement statement = conn.createStatement()) {
+                    statement.executeUpdate(payrollDetailsSql);
+                }
+                
                 employeePayrollData = new EmployeePayrollData(employeeId, name, salary, startDate, gender);
             }
+            conn.commit();
         } catch (SQLException e) {
+            if (conn != null) {
+                try {
+                    conn.rollback();
+                } catch (SQLException ex) {
+                    ex.printStackTrace();
+                }
+            }
             throw new PayrollDBException("Failed to add employee to payroll", e);
+        } finally {
+            if (conn != null) {
+                try {
+                    conn.setAutoCommit(true);
+                } catch (SQLException ex) {
+                    ex.printStackTrace();
+                }
+            }
         }
         return employeePayrollData;
     }
