@@ -99,7 +99,11 @@ public class EmployeePayrollService {
         return employeePayrollDataList.get(0).equals(getEmployeePayrollData(name, employeePayrollDataFromMemory));
     }
 
-    public void addEmployeeToPayroll(String name, double salary, LocalDate startDate, char gender) {
-        EmployeePayrollData employeePayrollData = this.employeePayrollDBService.addEmployeeToPayroll(name, salary, startDate, gender);
+    public void addEmployeeToPayroll(String name, double salary, LocalDate startDate, char gender, List<String> departments) {
+        EmployeePayrollData employeePayrollData = this.employeePayrollDBService.addEmployeeToPayroll(name, salary, startDate, gender, departments);
+    }
+
+    public void deleteEmployeeFromPayroll(String name) {
+        this.employeePayrollDBService.removeEmployee(name);
     }
 }

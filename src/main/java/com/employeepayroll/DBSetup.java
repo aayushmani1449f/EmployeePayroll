@@ -16,6 +16,7 @@ public class DBSetup {
                  Statement stmt = conn.createStatement()) {
 
                 
+                stmt.executeUpdate("DROP DATABASE IF EXISTS payroll_service");
                 stmt.executeUpdate("CREATE DATABASE IF NOT EXISTS payroll_service");
                 System.out.println("Database 'payroll_service' created or already exists.");
 
@@ -29,6 +30,7 @@ public class DBSetup {
                         "salary DOUBLE NOT NULL, " +
                         "start_date DATE NOT NULL, " +
                         "gender CHAR(1) NOT NULL, " +
+                        "is_active BOOLEAN DEFAULT TRUE, " +
                         "PRIMARY KEY (id)" +
                         ")";
                 stmt.executeUpdate(createTableSql);

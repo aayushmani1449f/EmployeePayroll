@@ -37,7 +37,8 @@ public class EmployeePayrollDBService {
     public List<EmployeePayrollData> readData() {
         String sql = "SELECT e.*, d.name AS dept_name FROM employee_payroll e " +
                      "LEFT JOIN employee_department ed ON e.id = ed.employee_id " +
-                     "LEFT JOIN department d ON ed.department_id = d.id";
+                     "LEFT JOIN department d ON ed.department_id = d.id " +
+                     "WHERE e.is_active = true";
         List<EmployeePayrollData> employeePayrollList = new ArrayList<>();
         try {
             Connection conn = this.getConnection();
@@ -108,7 +109,7 @@ public class EmployeePayrollDBService {
                         "SELECT e.*, d.name AS dept_name FROM employee_payroll e " +
                         "LEFT JOIN employee_department ed ON e.id = ed.employee_id " +
                         "LEFT JOIN department d ON ed.department_id = d.id " +
-                        "WHERE e.name = ?");
+                        "WHERE e.name = ? AND e.is_active = true");
             }
             this.employeePayrollDataStatement.setString(1, name);
             try (ResultSet resultSet = this.employeePayrollDataStatement.executeQuery()) {
@@ -124,7 +125,7 @@ public class EmployeePayrollDBService {
         String sql = String.format("SELECT e.*, d.name AS dept_name FROM employee_payroll e " +
                 "LEFT JOIN employee_department ed ON e.id = ed.employee_id " +
                 "LEFT JOIN department d ON ed.department_id = d.id " +
-                "WHERE e.start_date BETWEEN '%s' AND '%s'",
+                "WHERE e.start_date BETWEEN '%s' AND '%s' AND e.is_active = true",
                 Date.valueOf(startDate), Date.valueOf(endDate));
         List<EmployeePayrollData> employeePayrollList = new ArrayList<>();
         try {
@@ -155,7 +156,7 @@ public class EmployeePayrollDBService {
         }
         return dataByGender;
     }
-    public EmployeePayrollData addEmployeeToPayroll(String name, double salary, LocalDate startDate, char gender) {
+    public EmployeePayrollData addEmployeeToPayroll(String name, double salary, LocalDate startDate, char gender, List<String> departments) {
         int employeeId = -1;
         EmployeePayrollData employeePayrollData = null;
         Connection conn = null;
@@ -188,7 +189,33 @@ public class EmployeePayrollDBService {
                     statement.executeUpdate(payrollDetailsSql);
                 }
                 
-                employeePayrollData = new EmployeePayrollData(employeeId, name, salary, startDate, gender);
+                if (departments != null && !departments.isEmpty()) {
+                    for (String dept : departments) {
+                        int deptId = -1;
+                        String getDeptIdSql = String.format("SELECT id FROM department WHERE name = '%s'", dept);
+                        try (Statement statement = conn.createStatement();
+                             ResultSet resultSet = statement.executeQuery(getDeptIdSql)) {
+                            if (resultSet.next()) {
+                                deptId = resultSet.getInt("id");
+                            } else {
+                                String insertDeptSql = String.format("INSERT INTO department (name) VALUES ('%s')", dept);
+                                statement.executeUpdate(insertDeptSql, Statement.RETURN_GENERATED_KEYS);
+                                try (ResultSet rs = statement.getGeneratedKeys()) {
+                                    if (rs.next()) deptId = rs.getInt(1);
+                                }
+                            }
+                        }
+                        
+                        if (deptId != -1) {
+                            String insertEmpDeptSql = String.format("INSERT INTO employee_department (employee_id, department_id) VALUES (%d, %d)", employeeId, deptId);
+                            try (Statement statement = conn.createStatement()) {
+                                statement.executeUpdate(insertEmpDeptSql);
+                            }
+                        }
+                    }
+                }
+                
+                employeePayrollData = new EmployeePayrollData(employeeId, name, salary, startDate, gender, departments);
             }
             conn.commit();
         } catch (SQLException e) {
@@ -210,5 +237,17 @@ public class EmployeePayrollDBService {
             }
         }
         return employeePayrollData;
+    }
+
+    public void removeEmployee(String name) {
+        String sql = String.format("UPDATE employee_payroll SET is_active = false WHERE name = '%s'", name);
+        try {
+            Connection conn = this.getConnection();
+            try (Statement statement = conn.createStatement()) {
+                statement.executeUpdate(sql);
+            }
+        } catch (SQLException e) {
+            throw new PayrollDBException("Failed to remove employee", e);
+        }
     }
 }
